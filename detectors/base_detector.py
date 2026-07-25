@@ -134,6 +134,10 @@ class BaseDetector(ABC):
         findings = []
         found_strings = set()
 
+        # Skip string checks for non-PE files to avoid false positives
+        if not getattr(pe_data, "is_valid_pe", True):
+            return findings
+
         for target in suspicious_strings:
             target_check = target if case_sensitive else target.lower()
 

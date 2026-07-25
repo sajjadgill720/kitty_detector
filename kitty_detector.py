@@ -216,11 +216,6 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
 
     for detector_class in ALL_DETECTORS:
         detector = detector_class()
-        
-        # Skip PE-specific detectors for non-PE files to avoid string matching false positives
-        if not pe_data.is_valid_pe and detector_class.__name__ != "PDFExploitDetector":
-            continue
-            
         if not json_only:
             print_status(f"Scanning: {detector.CATEGORY}...", "scan")
 
