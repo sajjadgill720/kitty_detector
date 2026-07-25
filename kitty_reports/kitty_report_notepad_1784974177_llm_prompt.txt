@@ -1,0 +1,511 @@
+You are a malware analyst. Analyze the following PE file detection report from the Kitty Detector heuristic analysis tool. The tool has performed static analysis checking for 9 categories of anti-sandbox and anti-analysis evasion techniques.
+
+Based on the report:
+1. Confirm or challenge the automated classification
+2. Identify the most concerning findings and explain WHY they are suspicious
+3. Note any findings that could be false positives (legitimate software behavior)
+4. If malicious, hypothesize what type of malware this could be based on the evasion profile
+5. Recommend next steps for analysis
+
+Important context:
+- Not every API import is malicious by itself — context and combinations matter
+- Legitimate software (e.g., games, system tools) may use some of these APIs normally
+- The presence of anti-analysis techniques COMBINED with suspicious API hiding is the strongest indicator of malicious intent
+
+=== DETECTION REPORT ===
+{
+  "report_metadata": {
+    "tool": "Kitty Detector",
+    "version": "1.0.0",
+    "analysis_timestamp": "2026-07-25T10:09:37.568766+00:00",
+    "report_format": "kitty_detector_v1"
+  },
+  "file_metadata": {
+    "filename": "notepad.exe",
+    "filepath": "C:\\Windows\\System32\\notepad.exe",
+    "size_bytes": 360448,
+    "size_human": "352.0 KB",
+    "md5": "822cdd76cd25b5191fdf5cf0cc8c70cd",
+    "sha1": "147ea684954d634cd48a273a3b5296a5926baadc",
+    "sha256": "db1131b5060bcfad80fc21d7bd333d9a7de3eee5190c5586d0a3a096fd563b87",
+    "pe_type": "PE32+ (64-bit)",
+    "machine_type": "x64 (AMD64)",
+    "compile_timestamp": "2079-11-16T14:05:02+00:00",
+    "entry_point": "0x19C0",
+    "image_base": "0x140000000",
+    "subsystem": "Windows GUI",
+    "is_dll": false,
+    "is_exe": true,
+    "imported_dll_count": 50,
+    "imported_function_count": 310,
+    "export_count": 0,
+    "section_count": 8
+  },
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_size": 157666,
+      "raw_size": 159744,
+      "entropy": 6.2382,
+      "flags": [
+        "CODE",
+        "EXECUTE",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": "fothk",
+      "virtual_size": 4096,
+      "raw_size": 4096,
+      "entropy": 0.0159,
+      "flags": [
+        "CODE",
+        "EXECUTE",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".rdata",
+      "virtual_size": 42696,
+      "raw_size": 45056,
+      "entropy": 5.5827,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".data",
+      "virtual_size": 10048,
+      "raw_size": 4096,
+      "entropy": 1.6243,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ",
+        "WRITE"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".pdata",
+      "virtual_size": 4632,
+      "raw_size": 8192,
+      "entropy": 3.3199,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".didat",
+      "virtual_size": 248,
+      "raw_size": 4096,
+      "entropy": 0.252,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ",
+        "WRITE"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".rsrc",
+      "virtual_size": 123344,
+      "raw_size": 126976,
+      "entropy": 6.968,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".reloc",
+      "virtual_size": 860,
+      "raw_size": 4096,
+      "entropy": 1.6193,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    }
+  ],
+  "classification": {
+    "verdict": "MALICIOUS",
+    "threat_score": 100.0,
+    "confidence": 0.99,
+    "highest_severity": "CRITICAL",
+    "total_findings": 32,
+    "critical_findings": 1,
+    "high_findings": 4,
+    "categories_triggered": 9
+  },
+  "executive_summary": "This PE file is classified as MALICIOUS with a threat score of 100.0/100 (confidence: 0.99). Analysis found 32 indicator(s) across 9 evasion categories, including 1 CRITICAL and 4 HIGH severity findings. Primary threat categories: Sleep / Stalling, Direct Syscalls, Hardware Check. Synergy patterns detected: Full Evasion Suite, Advanced Hook Bypass, Time-Based Evasion + Interaction Check, User Deception + Sandbox Detection. The combination and density of anti-analysis techniques strongly suggests this file is designed to evade sandbox detection and behavioral monitoring.",
+  "top_threats": [
+    {
+      "category": "Sleep / Stalling",
+      "score": 77.3
+    },
+    {
+      "category": "Direct Syscalls",
+      "score": 75.1
+    },
+    {
+      "category": "Hardware Check",
+      "score": 60.4
+    },
+    {
+      "category": "Dynamic API Resolution",
+      "score": 59.7
+    },
+    {
+      "category": "Artifact Check",
+      "score": 48.0
+    }
+  ],
+  "detection_results": [
+    {
+      "category": "Hardware Check",
+      "description": "Detects if the file queries system hardware specifications (RAM, CPU, disk) to identify sandbox VMs that typically have minimal resources.",
+      "risk_score": 60.4,
+      "severity": "HIGH",
+      "finding_count": 3,
+      "findings": [
+        {
+          "indicator": "Import: IsProcessorFeaturePresent",
+          "description": "Checks for specific CPU features \u2014 may detect VM hypervisor",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetDiskFreeSpaceExW",
+          "description": "Queries disk capacity (Unicode) \u2014 sandbox VMs often have small drives",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Byte Pattern: CPUID instruction",
+          "description": "CPUID instruction detected \u2014 can reveal hypervisor presence",
+          "severity": "HIGH",
+          "evidence_type": "byte_pattern",
+          "evidence_detail": "Pattern: 0FA2 in .text (3x)",
+          "confidence": 0.8
+        }
+      ]
+    },
+    {
+      "category": "Artifact Check",
+      "description": "Detects if the file searches for virtualization artifacts \u2014 VM-specific files, drivers, registry keys, and sandbox products like VMware, VirtualBox, QEMU, Cuckoo, Sandboxie.",
+      "risk_score": 48.0,
+      "severity": "MEDIUM",
+      "finding_count": 4,
+      "findings": [
+        {
+          "indicator": "Import: RegOpenKeyExW",
+          "description": "Opens registry key (Unicode) \u2014 may check for VM-related registry entries",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: RegQueryValueExW",
+          "description": "Queries registry value (Unicode) \u2014 may read VM/sandbox indicators",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: FindFirstFileW",
+          "description": "Searches for files (Unicode) \u2014 may look for VM-related files/drivers",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetFileAttributesW",
+          "description": "Checks file existence (Unicode) \u2014 may probe for VM artifacts",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        }
+      ]
+    },
+    {
+      "category": "Screen Resolution",
+      "description": "Detects if the file queries screen resolution or display settings to identify headless sandbox environments that use default low resolutions.",
+      "risk_score": 15.1,
+      "severity": "LOW",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "Import: GetDeviceCaps",
+          "description": "Queries display capabilities \u2014 checks color depth and resolution",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        }
+      ]
+    },
+    {
+      "category": "Sleep / Stalling",
+      "description": "Detects time-wasting techniques \u2014 extended sleeps, stalling loops, and timing tricks used to outlast sandbox analysis timeouts.",
+      "risk_score": 77.3,
+      "severity": "HIGH",
+      "finding_count": 6,
+      "findings": [
+        {
+          "indicator": "Import: WaitForSingleObject",
+          "description": "Waits on object \u2014 can be abused with INFINITE timeout for stalling",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: WaitForSingleObjectEx",
+          "description": "Extended wait \u2014 can be used for stalling with alertable waits",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: QueryPerformanceCounter",
+          "description": "High-res timing \u2014 detects sandbox time acceleration",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetLocalTime",
+          "description": "Gets local time \u2014 timing-based evasion",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "String: \"ping\"",
+          "description": "Suspicious string found matching pattern: 'ping'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"CreateFileMappingW\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "Behavioral: Timing + Sleep APIs combined",
+          "description": "File imports timing APIs (QueryPerformanceCounter, GetLocalTime) AND sleep APIs (WaitForSingleObject) \u2014 pattern consistent with stalling loops that measure elapsed time",
+          "severity": "HIGH",
+          "evidence_type": "behavioral_pattern",
+          "evidence_detail": null,
+          "confidence": 0.8
+        }
+      ]
+    },
+    {
+      "category": "Mouse / Keyboard Tracking",
+      "description": "Detects human-interaction verification \u2014 cursor tracking, keyboard monitoring, and input hooks used to confirm human presence before executing malicious payload.",
+      "risk_score": 20.0,
+      "severity": "LOW",
+      "finding_count": 3,
+      "findings": [
+        {
+          "indicator": "Import: GetForegroundWindow",
+          "description": "Gets active window \u2014 checks if any window is in focus (human activity)",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "String: \"cursor\"",
+          "description": "Suspicious string found matching pattern: 'cursor'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"LoadCursorW\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "String: \"POINT\"",
+          "description": "Suspicious string found matching pattern: 'POINT'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"entrypoint\"",
+          "confidence": 0.5
+        }
+      ]
+    },
+    {
+      "category": "User Prompt",
+      "description": "Detects fake dialog boxes and error messages used to stall automated sandbox analysis \u2014 sandboxes don't click buttons, so malware waits for human interaction before detonating.",
+      "risk_score": 38.7,
+      "severity": "MEDIUM",
+      "finding_count": 3,
+      "findings": [
+        {
+          "indicator": "Import: MessageBoxW",
+          "description": "Shows message box (Unicode) \u2014 fake error prompts stall automated sandboxes",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: DialogBoxParamW",
+          "description": "Creates dialog box (Unicode) \u2014 custom dialog to require user interaction",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: CreateWindowExW",
+          "description": "Creates window (Unicode) \u2014 may create fake UI requiring interaction",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        }
+      ]
+    },
+    {
+      "category": "Dynamic API Resolution",
+      "description": "Detects runtime API resolution \u2014 GetProcAddress/LoadLibrary usage to hide true API dependencies from static analysis and heuristic scanners.",
+      "risk_score": 59.7,
+      "severity": "MEDIUM",
+      "finding_count": 5,
+      "findings": [
+        {
+          "indicator": "Import: GetProcAddress",
+          "description": "Resolves API at runtime \u2014 hides imports from static analysis",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetModuleHandleA",
+          "description": "Gets loaded module handle \u2014 used with GetProcAddress for dynamic API resolution",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetModuleHandleW",
+          "description": "Gets loaded module handle (Unicode) \u2014 dynamic API resolution",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetModuleHandleExW",
+          "description": "Extended module handle (Unicode) \u2014 dynamic API resolution",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Dynamic Resolution: ShellExecuteW",
+          "description": "Suspicious API 'ShellExecuteW' found as string but NOT in import table \u2014 likely resolved dynamically at runtime to evade static analysis",
+          "severity": "HIGH",
+          "evidence_type": "string_match",
+          "evidence_detail": "String present, import absent: ShellExecuteW",
+          "confidence": 0.85
+        }
+      ]
+    },
+    {
+      "category": "Direct Syscalls",
+      "description": "Detects direct system call techniques \u2014 syscall/sysenter instructions and Nt*/Zw* API resolution that bypasses user-mode hooks placed by behavioral monitors and EDR products.",
+      "risk_score": 75.1,
+      "severity": "HIGH",
+      "finding_count": 2,
+      "findings": [
+        {
+          "indicator": "Byte Pattern: syscall",
+          "description": "Found 1 occurrence(s) of 'syscall' instruction in section '.text'",
+          "severity": "CRITICAL",
+          "evidence_type": "byte_pattern",
+          "evidence_detail": "Pattern: 0F05 in .text (1x)",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "String: \"ntdll.dll\"",
+          "description": "ntdll reference without import \u2014 String: \"ntdll.dll\" \u2014 may manually map ntdll to read syscall numbers",
+          "severity": "HIGH",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"ntdll.dll\"",
+          "confidence": 0.75
+        }
+      ]
+    },
+    {
+      "category": "Domain / Environment Check",
+      "description": "Detects environment fingerprinting \u2014 Active Directory domain checks, username/computer name queries, and network adapter inspection used to verify the machine is a real enterprise target, not a sandbox.",
+      "risk_score": 13.9,
+      "severity": "INFO",
+      "finding_count": 5,
+      "findings": [
+        {
+          "indicator": "String: \"test\"",
+          "description": "Suspicious string found matching pattern: 'test'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"WindowsCreateString\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "String: \"admin\"",
+          "description": "Suspicious string found matching pattern: 'admin'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"IsAdminMode\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "String: \"user\"",
+          "description": "Suspicious string found matching pattern: 'user'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"GetUserDefaultUILanguage\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "String: \"TEMP\"",
+          "description": "Suspicious string found matching pattern: 'TEMP'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"EdpFileOpenAttemptFailCount\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "String: \"eset\"",
+          "description": "Suspicious string found matching pattern: 'eset'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"PageSetupUpdated\"",
+          "confidence": 0.5
+        }
+      ]
+    }
+  ],
+  "parse_warnings": null
+}
