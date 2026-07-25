@@ -1,0 +1,87 @@
+{
+  "report_metadata": {
+    "tool": "Kitty Detector",
+    "version": "1.0.0",
+    "analysis_timestamp": "2026-07-25T11:20:37.879050+00:00",
+    "report_format": "kitty_detector_v1"
+  },
+  "file_metadata": {
+    "filename": "AQI_predict-1.pdf",
+    "filepath": "C:\\Users\\Sajjad Ur Rehman\\Downloads\\AQI_predict-1.pdf",
+    "size_bytes": 696415,
+    "size_human": "680.1 KB",
+    "md5": "30350785a85fdbc4369185def72afad2",
+    "sha1": "57ba6f68607bf9e17174c729f714cf56d44d96cf",
+    "sha256": "a215621c62d1a2a8434cdb16984670f65d7e639d13b055e181ca82286a17bff1",
+    "file_type": "PDF",
+    "pe_type": "N/A",
+    "machine_type": "N/A",
+    "compile_timestamp": "N/A",
+    "entry_point": "0x0",
+    "image_base": "0x0",
+    "subsystem": "N/A",
+    "is_dll": false,
+    "is_exe": false,
+    "imported_dll_count": 0,
+    "imported_function_count": 0,
+    "export_count": 0,
+    "section_count": 0
+  },
+  "sections": [],
+  "classification": {
+    "verdict": "SAFE",
+    "threat_score": 16.1,
+    "confidence": 0.6,
+    "highest_severity": "MEDIUM",
+    "total_findings": 1,
+    "critical_findings": 0,
+    "high_findings": 0,
+    "categories_triggered": 1
+  },
+  "executive_summary": "This PE file appears SAFE with a threat score of 16.1/100. Analysis of 9 evasion categories found 1 indicator(s) across 1 categories. Minor indicators were found but are consistent with legitimate software behavior.",
+  "top_threats": [
+    {
+      "category": "PDF Exploit Analysis",
+      "score": 16.1
+    }
+  ],
+  "detection_results": [
+    {
+      "category": "PDF Exploit Analysis",
+      "description": "Inspects PDF documents for malicious embedded objects, automatic trigger actions, embedded JavaScript scripts, and hidden executable file payloads.",
+      "risk_score": 16.1,
+      "severity": "LOW",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "High PDF Stream Entropy (7.8797)",
+          "description": "High stream entropy indicates encrypted, compressed, or obfuscated payload stream",
+          "severity": "MEDIUM",
+          "evidence_type": "statistical",
+          "evidence_detail": null,
+          "confidence": 0.75
+        }
+      ]
+    }
+  ],
+  "parse_warnings": null,
+  "dynamic_analysis": {
+    "enabled": true,
+    "ran_successfully": true,
+    "timed_out": false,
+    "duration_seconds": 1.04,
+    "pid": 9684,
+    "exit_code": 0,
+    "risk_score": 0.0,
+    "severity": "INFO",
+    "summary": "Execution completed naturally in 1.04s with exit code 0. No suspicious runtime activity detected during the execution window.",
+    "metrics": {
+      "child_processes_spawned": 0,
+      "network_connections": 0,
+      "file_events": 0,
+      "dropped_executables": 0
+    },
+    "findings": [],
+    "error_message": null
+  }
+}
