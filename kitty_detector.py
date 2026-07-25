@@ -139,7 +139,8 @@ def print_classification(assessment):
 # ─── Main Analysis Pipeline ─────────────────────────────────────────────────
 
 def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
-                 output_dir: str = None, no_color: bool = False) -> dict:
+                 output_dir: str = None, no_color: bool = False,
+                 dynamic: bool = False, timeout: int = 30, assume_yes: bool = False) -> dict:
     """
     Main analysis pipeline.
 
@@ -149,6 +150,9 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
         json_only: Only output JSON to stdout
         output_dir: Directory to save reports
         no_color: Disable colored output
+        dynamic: Run file in sandbox for dynamic analysis
+        timeout: Sandbox timeout in seconds
+        assume_yes: Bypass safety prompt for dynamic analysis
 
     Returns:
         JSON report dictionary
@@ -170,38 +174,42 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
         print_status(f"Target: {os.path.basename(filepath)}", "info")
         print_status(f"Path:   {os.path.abspath(filepath)}", "info")
 
-    # ── Step 2: Parse PE file ──
+    # ── Step 2: Parse file (PE or non-PE document/script) ──
     if not json_only:
-        print_status("Parsing PE structure...", "scan")
+        print_status("Parsing file structure...", "scan")
 
     start_time = time.time()
     pe_data = parse_pe(filepath)
     parse_time = time.time() - start_time
 
     if not pe_data.is_valid_pe:
+        # Fallback to generic/PDF parser for non-PE files (e.g. PDF, scripts, Office documents)
+        from pdf_parser import parse_generic_file
+        pe_data = parse_generic_file(filepath)
         if not json_only:
-            print_status("Not a valid PE file!", "error")
-            for warning in pe_data.parse_warnings:
-                print_status(f"  {warning}", "warn")
-        sys.exit(1)
+            print_status(f"File Type:  {pe_data.file_type} ({pe_data.extension})", "ok")
+            print_status(f"Size:       {pe_data.file_size:,} bytes | Entropy: {pe_data.entropy}", "ok")
+            print_status(f"Strings:    {len(pe_data.all_strings)} extracted", "ok")
+            if pe_data.pdf_indicators:
+                print_status(f"PDF Indicators Found: {len(pe_data.pdf_indicators)} suspicious structures", "warn")
+    else:
+        if not json_only:
+            print_status(f"PE Type:    {pe_data.pe_type} ({pe_data.machine_type})", "ok")
+            print_status(f"Subsystem:  {pe_data.subsystem}", "ok")
+            print_status(f"Compiled:   {pe_data.compile_timestamp}", "ok")
+            print_status(f"Size:       {pe_data.file_size:,} bytes", "ok")
+            print_status(f"Imports:    {len(pe_data.imported_functions)} functions from {len(pe_data.imported_dlls)} DLLs", "ok")
+            print_status(f"Sections:   {len(pe_data.sections)}", "ok")
+            print_status(f"Strings:    {len(pe_data.all_strings)} extracted", "ok")
+            print_status(f"Parsed in:  {parse_time:.2f}s", "ok")
 
+            if pe_data.parse_warnings:
+                for warning in pe_data.parse_warnings:
+                    print_status(warning, "warn")
+
+    # ── Step 3: Run static detectors ──
     if not json_only:
-        print_status(f"PE Type:    {pe_data.pe_type} ({pe_data.machine_type})", "ok")
-        print_status(f"Subsystem:  {pe_data.subsystem}", "ok")
-        print_status(f"Compiled:   {pe_data.compile_timestamp}", "ok")
-        print_status(f"Size:       {pe_data.file_size:,} bytes", "ok")
-        print_status(f"Imports:    {len(pe_data.imported_functions)} functions from {len(pe_data.imported_dlls)} DLLs", "ok")
-        print_status(f"Sections:   {len(pe_data.sections)}", "ok")
-        print_status(f"Strings:    {len(pe_data.all_strings)} extracted", "ok")
-        print_status(f"Parsed in:  {parse_time:.2f}s", "ok")
-
-        if pe_data.parse_warnings:
-            for warning in pe_data.parse_warnings:
-                print_status(warning, "warn")
-
-    # ── Step 3: Run all detectors ──
-    if not json_only:
-        print_section("DETECTION SCAN")
+        print_section("STATIC DETECTION SCAN")
 
     detection_results = []
     scan_start = time.time()
@@ -231,9 +239,58 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
     scan_time = time.time() - scan_start
 
     if not json_only:
-        print_status(f"Scan completed in {scan_time:.2f}s", "ok")
+        print_status(f"Static scan completed in {scan_time:.2f}s", "ok")
 
-    # ── Step 4: Calculate threat assessment ──
+    # ── Step 4: Optional Dynamic Sandbox Analysis ──
+    dynamic_result = None
+    if dynamic:
+        if not json_only:
+            print_section("DYNAMIC SANDBOX ANALYSIS")
+            print(f"  {Colors.YELLOW}{Colors.BOLD}[!] WARNING: Dynamic analysis will EXECUTE this binary on your machine!{Colors.RESET}")
+
+            if not assume_yes:
+                try:
+                    resp = input(f"  {Colors.BOLD}Proceed with execution in sandbox? (y/N): {Colors.RESET}").strip().lower()
+                except EOFError:
+                    resp = "n"
+                if resp != "y":
+                    print_status("Dynamic analysis cancelled by user.", "warn")
+                    dynamic = False
+
+        if dynamic:
+            from sandbox.dynamic_analyzer import DynamicAnalyzer
+            if not json_only:
+                print_status(f"Launching target binary (Timeout: {timeout}s)...", "scan")
+
+            def sandbox_callback(event_type, data):
+                if not json_only and verbose:
+                    if event_type == "suspicious_child":
+                        print_status(f"Spawned suspicious process: {data['name']} (PID: {data['pid']}) - {data['reason']}", "error")
+                    elif event_type == "suspicious_network":
+                        print_status(f"Outbound connection flag: {data['remote']} - {data['reason']}", "error")
+                    elif event_type == "suspicious_file":
+                        print_status(f"File modification flag: {data['path']} - {data['reason']}", "error")
+
+            analyzer = DynamicAnalyzer(timeout=timeout)
+            dynamic_result = analyzer.analyze(filepath, callback=sandbox_callback)
+
+            if not json_only:
+                if dynamic_result.ran_successfully:
+                    print_status(f"Sandbox run completed: {dynamic_result.execution_summary}", "ok")
+                    if dynamic_result.findings:
+                        from detectors.base_detector import DetectionResult
+                        d_cat_result = DetectionResult(
+                            category="Dynamic Analysis",
+                            description="Runtime execution behavior captured in sandbox",
+                            findings=dynamic_result.findings,
+                            risk_score=dynamic_result.risk_score,
+                            severity=dynamic_result.severity,
+                        )
+                        detection_results.append(d_cat_result)
+                else:
+                    print_status(f"Sandbox execution failed: {dynamic_result.error_message}", "error")
+
+    # ── Step 5: Calculate threat assessment ──
     if not json_only:
         print_section("THREAT ASSESSMENT")
 
@@ -255,7 +312,6 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
 
         # Executive summary
         print(f"\n  {Colors.BOLD}Summary:{Colors.RESET}")
-        # Word-wrap the summary
         words = threat_assessment.executive_summary.split()
         line = "    "
         for word in words:
@@ -267,16 +323,14 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
         if line.strip():
             print(line)
 
-    # ── Step 5: Generate reports ──
-    json_report = generate_json_report(pe_data, detection_results, threat_assessment)
-    markdown_report = generate_markdown_report(pe_data, detection_results, threat_assessment)
+    # ── Step 6: Generate reports ──
+    json_report = generate_json_report(pe_data, detection_results, threat_assessment, dynamic_result=dynamic_result)
+    markdown_report = generate_markdown_report(pe_data, detection_results, threat_assessment, dynamic_result=dynamic_result)
 
     if json_only:
-        # Output JSON to stdout (without the massive embedded prompt)
         output = {k: v for k, v in json_report.items() if k != "llm_analysis_prompt"}
         print(json.dumps(output, indent=2, default=str))
     else:
-        # Save reports to disk
         if output_dir is None:
             output_dir = os.path.join(os.getcwd(), "kitty_reports")
 
@@ -287,7 +341,6 @@ def analyze_file(filepath: str, verbose: bool = False, json_only: bool = False,
         print_status(f"JSON Report:     {json_path}", "ok")
         print_status(f"Markdown Report: {md_path}", "ok")
 
-        # Also save the LLM-ready prompt as a separate file
         llm_prompt_path = os.path.join(output_dir, f"{base_name}_llm_prompt.txt")
         with open(llm_prompt_path, "w", encoding="utf-8") as f:
             f.write(json_report["llm_analysis_prompt"])
@@ -327,6 +380,25 @@ def main():
     )
 
     parser.add_argument(
+        "-d", "--dynamic",
+        help="Execute file in sandbox for dynamic behavioral analysis",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "-t", "--timeout",
+        type=int,
+        default=30,
+        help="Sandbox execution timeout in seconds (default: 30)",
+    )
+
+    parser.add_argument(
+        "-y", "--yes",
+        help="Automatically confirm safety prompt for dynamic analysis",
+        action="store_true",
+    )
+
+    parser.add_argument(
         "--json-only",
         help="Output JSON report to stdout (no files saved, no banner)",
         action="store_true",
@@ -346,6 +418,9 @@ def main():
         json_only=args.json_only,
         output_dir=args.output_dir,
         no_color=args.no_color,
+        dynamic=args.dynamic,
+        timeout=args.timeout,
+        assume_yes=args.yes,
     )
 
 

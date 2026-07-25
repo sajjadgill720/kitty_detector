@@ -1,0 +1,201 @@
+{
+  "report_metadata": {
+    "tool": "Kitty Detector",
+    "version": "1.0.0",
+    "analysis_timestamp": "2026-07-25T10:43:20.546032+00:00",
+    "report_format": "kitty_detector_v1"
+  },
+  "file_metadata": {
+    "filename": "sajjad resume.pdf",
+    "filepath": "C:\\Users\\Sajjad Ur Rehman\\Downloads\\sajjad resume.pdf",
+    "size_bytes": 182376,
+    "size_human": "178.1 KB",
+    "md5": "d431901bedce7b53bb98e37ce8db4e73",
+    "sha1": "50a8f147d0fe345ad8d2109c2ee4aa9b609cdef0",
+    "sha256": "8def7639e63de716f7f74ab6a36ee083085609ff5e7e73e0c8063197b8319a46",
+    "file_type": "PDF",
+    "pe_type": "N/A",
+    "machine_type": "N/A",
+    "compile_timestamp": "N/A",
+    "entry_point": "0x0",
+    "image_base": "0x0",
+    "subsystem": "N/A",
+    "is_dll": false,
+    "is_exe": false,
+    "imported_dll_count": 0,
+    "imported_function_count": 0,
+    "export_count": 0,
+    "section_count": 0
+  },
+  "sections": [],
+  "classification": {
+    "verdict": "SUSPICIOUS",
+    "threat_score": 55.3,
+    "confidence": 0.99,
+    "highest_severity": "CRITICAL",
+    "total_findings": 5,
+    "critical_findings": 1,
+    "high_findings": 0,
+    "categories_triggered": 3
+  },
+  "executive_summary": "This PE file is SUSPICIOUS with a threat score of 55.3/100. Analysis found 5 indicator(s) across 3 evasion categories. Primary concerns: PDF Exploit Analysis, Direct Syscalls, Domain / Environment Check. The file exhibits behaviors that could indicate anti-sandbox techniques, but some indicators may also appear in legitimate software. Further manual analysis or dynamic execution in a controlled environment is recommended.",
+  "top_threats": [
+    {
+      "category": "PDF Exploit Analysis",
+      "score": 63.8
+    },
+    {
+      "category": "Direct Syscalls",
+      "score": 37.8
+    },
+    {
+      "category": "Domain / Environment Check",
+      "score": 3.0
+    }
+  ],
+  "detection_results": [
+    {
+      "category": "Hardware Check",
+      "description": "Detects if the file queries system hardware specifications (RAM, CPU, disk) to identify sandbox VMs that typically have minimal resources.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Artifact Check",
+      "description": "Detects if the file searches for virtualization artifacts — VM-specific files, drivers, registry keys, and sandbox products like VMware, VirtualBox, QEMU, Cuckoo, Sandboxie.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Screen Resolution",
+      "description": "Detects if the file queries screen resolution or display settings to identify headless sandbox environments that use default low resolutions.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Sleep / Stalling",
+      "description": "Detects time-wasting techniques — extended sleeps, stalling loops, and timing tricks used to outlast sandbox analysis timeouts.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Mouse / Keyboard Tracking",
+      "description": "Detects human-interaction verification — cursor tracking, keyboard monitoring, and input hooks used to confirm human presence before executing malicious payload.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "User Prompt",
+      "description": "Detects fake dialog boxes and error messages used to stall automated sandbox analysis — sandboxes don't click buttons, so malware waits for human interaction before detonating.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Dynamic API Resolution",
+      "description": "Detects runtime API resolution — GetProcAddress/LoadLibrary usage to hide true API dependencies from static analysis and heuristic scanners.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Direct Syscalls",
+      "description": "Detects direct system call techniques — syscall/sysenter instructions and Nt*/Zw* API resolution that bypasses user-mode hooks placed by behavioral monitors and EDR products.",
+      "risk_score": 37.8,
+      "severity": "MEDIUM",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "String: \"ssn\"",
+          "description": "Syscall framework indicator — String: \"ssn\" — known direct syscall toolkit",
+          "severity": "CRITICAL",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"j]Ifssn\"",
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "category": "Domain / Environment Check",
+      "description": "Detects environment fingerprinting — Active Directory domain checks, username/computer name queries, and network adapter inspection used to verify the machine is a real enterprise target, not a sandbox.",
+      "risk_score": 3.0,
+      "severity": "INFO",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "String: \"avg\"",
+          "description": "Suspicious string found matching pattern: 'avg'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"<</Type/FontDescriptor/FontName/BCDJEE+Arial-BoldMT/Flags 32/ItalicAngle 0/Ascent 905/Descent -210/C\"",
+          "confidence": 0.5
+        }
+      ]
+    },
+    {
+      "category": "PDF Exploit Analysis",
+      "description": "Inspects PDF documents for malicious embedded objects, automatic trigger actions, embedded JavaScript scripts, and hidden executable file payloads.",
+      "risk_score": 63.8,
+      "severity": "HIGH",
+      "finding_count": 3,
+      "findings": [
+        {
+          "indicator": "PDF Indicator: Hyperlink URI (Count: 2)",
+          "description": "PDF contains outbound web URL links",
+          "severity": "MEDIUM",
+          "evidence_type": "behavioral_pattern",
+          "evidence_detail": "Matched object pattern 'Hyperlink URI' x2",
+          "confidence": 0.9
+        },
+        {
+          "indicator": "PDF Indicator: Object Stream (Count: 1)",
+          "description": "Compressed object stream used to hide PDF structure",
+          "severity": "MEDIUM",
+          "evidence_type": "behavioral_pattern",
+          "evidence_detail": "Matched object pattern 'Object Stream' x1",
+          "confidence": 0.9
+        },
+        {
+          "indicator": "High PDF Stream Entropy (7.937)",
+          "description": "High stream entropy indicates encrypted, compressed, or obfuscated payload stream",
+          "severity": "MEDIUM",
+          "evidence_type": "statistical",
+          "evidence_detail": null,
+          "confidence": 0.75
+        }
+      ]
+    }
+  ],
+  "parse_warnings": null,
+  "dynamic_analysis": {
+    "enabled": true,
+    "ran_successfully": true,
+    "timed_out": false,
+    "duration_seconds": 0.99,
+    "pid": 19272,
+    "exit_code": 0,
+    "risk_score": 0.0,
+    "severity": "INFO",
+    "summary": "Execution completed naturally in 0.99s with exit code 0. No suspicious runtime activity detected during the execution window.",
+    "metrics": {
+      "child_processes_spawned": 0,
+      "network_connections": 0,
+      "file_events": 1,
+      "dropped_executables": 0
+    },
+    "findings": [],
+    "error_message": null
+  }
+}

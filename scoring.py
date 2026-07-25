@@ -50,6 +50,7 @@ CATEGORY_WEIGHTS = {
     "Dynamic API Resolution":      1.4,   # Very suspicious
     "Direct Syscalls":             1.5,   # Most advanced evasion
     "Domain / Environment Check":  1.1,
+    "Dynamic Analysis":            1.6,   # Runtime confirmed behavior carries highest weight
 }
 
 # Cross-category synergy bonuses — certain combinations are especially dangerous

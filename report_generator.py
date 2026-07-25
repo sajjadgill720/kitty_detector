@@ -11,7 +11,7 @@ import os
 from datetime import datetime, timezone
 
 
-def generate_json_report(pe_data, detection_results, threat_assessment) -> dict:
+def generate_json_report(pe_data, detection_results, threat_assessment, dynamic_result=None) -> dict:
     """
     Generate a structured JSON report suitable for LLM consumption.
 
@@ -19,6 +19,7 @@ def generate_json_report(pe_data, detection_results, threat_assessment) -> dict:
         pe_data: PEData from pe_parser
         detection_results: List of DetectionResult from all detectors
         threat_assessment: ThreatAssessment from scoring engine
+        dynamic_result: Optional DynamicAnalysisResult from sandbox execution
 
     Returns:
         Dictionary containing the full report
@@ -38,18 +39,19 @@ def generate_json_report(pe_data, detection_results, threat_assessment) -> dict:
             "md5": pe_data.md5,
             "sha1": pe_data.sha1,
             "sha256": pe_data.sha256,
-            "pe_type": pe_data.pe_type,
-            "machine_type": pe_data.machine_type,
-            "compile_timestamp": pe_data.compile_timestamp,
-            "entry_point": f"0x{pe_data.entry_point:X}",
-            "image_base": f"0x{pe_data.image_base:X}",
-            "subsystem": pe_data.subsystem,
-            "is_dll": pe_data.is_dll,
-            "is_exe": pe_data.is_exe,
-            "imported_dll_count": len(pe_data.imported_dlls),
-            "imported_function_count": len(pe_data.imported_functions),
-            "export_count": len(pe_data.exports),
-            "section_count": len(pe_data.sections),
+            "file_type": getattr(pe_data, "file_type", "PE"),
+            "pe_type": getattr(pe_data, "pe_type", "N/A"),
+            "machine_type": getattr(pe_data, "machine_type", "N/A"),
+            "compile_timestamp": getattr(pe_data, "compile_timestamp", "N/A"),
+            "entry_point": f"0x{getattr(pe_data, 'entry_point', 0):X}",
+            "image_base": f"0x{getattr(pe_data, 'image_base', 0):X}",
+            "subsystem": getattr(pe_data, "subsystem", "N/A"),
+            "is_dll": getattr(pe_data, "is_dll", False),
+            "is_exe": getattr(pe_data, "is_exe", False),
+            "imported_dll_count": len(getattr(pe_data, "imported_dlls", [])),
+            "imported_function_count": len(getattr(pe_data, "imported_functions", [])),
+            "export_count": len(getattr(pe_data, "exports", [])),
+            "section_count": len(getattr(pe_data, "sections", [])),
         },
         "sections": [
             {
@@ -101,6 +103,36 @@ def generate_json_report(pe_data, detection_results, threat_assessment) -> dict:
 
         report["detection_results"].append(category_result)
 
+    # Add dynamic analysis section if present
+    if dynamic_result and dynamic_result.enabled:
+        report["dynamic_analysis"] = {
+            "enabled": True,
+            "ran_successfully": dynamic_result.ran_successfully,
+            "timed_out": dynamic_result.timed_out,
+            "duration_seconds": dynamic_result.duration,
+            "pid": dynamic_result.pid,
+            "exit_code": dynamic_result.exit_code,
+            "risk_score": dynamic_result.risk_score,
+            "severity": dynamic_result.severity.value,
+            "summary": dynamic_result.execution_summary,
+            "metrics": {
+                "child_processes_spawned": dynamic_result.total_child_processes,
+                "network_connections": dynamic_result.total_network_connections,
+                "file_events": dynamic_result.total_file_events,
+                "dropped_executables": dynamic_result.dropped_executables_count,
+            },
+            "findings": [
+                {
+                    "indicator": f.indicator,
+                    "description": f.description,
+                    "severity": f.severity.value,
+                    "evidence_detail": f.evidence_detail,
+                }
+                for f in dynamic_result.findings
+            ],
+            "error_message": dynamic_result.error_message if dynamic_result.error_message else None,
+        }
+
     # Pre-crafted LLM analysis prompt
     report["llm_analysis_prompt"] = _generate_llm_prompt(report)
 
@@ -130,7 +162,7 @@ def _generate_llm_prompt(report: dict) -> str:
     )
 
 
-def generate_markdown_report(pe_data, detection_results, threat_assessment) -> str:
+def generate_markdown_report(pe_data, detection_results, threat_assessment, dynamic_result=None) -> str:
     """
     Generate a human-readable Markdown report.
 
@@ -138,6 +170,7 @@ def generate_markdown_report(pe_data, detection_results, threat_assessment) -> s
         pe_data: PEData from pe_parser
         detection_results: List of DetectionResult from all detectors
         threat_assessment: ThreatAssessment from scoring engine
+        dynamic_result: Optional DynamicAnalysisResult from sandbox execution
 
     Returns:
         Markdown string
@@ -181,13 +214,18 @@ def generate_markdown_report(pe_data, detection_results, threat_assessment) -> s
     lines.append(f"| Size | {_human_readable_size(pe_data.file_size)} ({pe_data.file_size:,} bytes) |")
     lines.append(f"| MD5 | `{pe_data.md5}` |")
     lines.append(f"| SHA256 | `{pe_data.sha256}` |")
-    lines.append(f"| PE Type | {pe_data.pe_type} |")
-    lines.append(f"| Machine | {pe_data.machine_type} |")
-    lines.append(f"| Compiled | {pe_data.compile_timestamp} |")
-    lines.append(f"| Subsystem | {pe_data.subsystem} |")
-    lines.append(f"| Entry Point | `0x{pe_data.entry_point:X}` |")
-    lines.append(f"| Imports | {len(pe_data.imported_functions)} functions from {len(pe_data.imported_dlls)} DLLs |")
-    lines.append(f"| Exports | {len(pe_data.exports)} functions |")
+    lines.append(f"| File Type | {getattr(pe_data, 'file_type', 'PE')} |")
+    if getattr(pe_data, 'is_valid_pe', True):
+        lines.append(f"| PE Type | {getattr(pe_data, 'pe_type', 'N/A')} |")
+        lines.append(f"| Machine | {getattr(pe_data, 'machine_type', 'N/A')} |")
+        lines.append(f"| Compiled | {getattr(pe_data, 'compile_timestamp', 'N/A')} |")
+        lines.append(f"| Subsystem | {getattr(pe_data, 'subsystem', 'N/A')} |")
+        lines.append(f"| Entry Point | `0x{getattr(pe_data, 'entry_point', 0):X}` |")
+        lines.append(f"| Imports | {len(getattr(pe_data, 'imported_functions', []))} functions from {len(getattr(pe_data, 'imported_dlls', []))} DLLs |")
+        lines.append(f"| Exports | {len(getattr(pe_data, 'exports', []))} functions |")
+    else:
+        lines.append(f"| Entropy | {getattr(pe_data, 'entropy', 0.0)} |")
+        lines.append(f"| Extracted Strings | {len(getattr(pe_data, 'all_strings', []))} strings |")
     lines.append("")
 
     # Sections

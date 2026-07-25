@@ -13,6 +13,7 @@ from .user_prompt import UserPromptDetector
 from .dynamic_api import DynamicAPIDetector
 from .direct_syscall import DirectSyscallDetector
 from .domain_env_check import DomainEnvCheckDetector
+from .pdf_detector import PDFExploitDetector
 
 # All detectors in analysis order
 ALL_DETECTORS = [
@@ -25,6 +26,7 @@ ALL_DETECTORS = [
     DynamicAPIDetector,
     DirectSyscallDetector,
     DomainEnvCheckDetector,
+    PDFExploitDetector,
 ]
 
 __all__ = [
@@ -37,5 +39,6 @@ __all__ = [
     "DynamicAPIDetector",
     "DirectSyscallDetector",
     "DomainEnvCheckDetector",
+    "PDFExploitDetector",
     "ALL_DETECTORS",
 ]
