@@ -1,0 +1,291 @@
+{
+  "report_metadata": {
+    "tool": "Kitty Detector",
+    "version": "1.0.0",
+    "analysis_timestamp": "2026-07-25T10:16:17.706791+00:00",
+    "report_format": "kitty_detector_v1"
+  },
+  "file_metadata": {
+    "filename": "calc.exe",
+    "filepath": "C:\\Windows\\System32\\calc.exe",
+    "size_bytes": 49152,
+    "size_human": "48.0 KB",
+    "md5": "18e5b970eab39020b7e53aa81c371287",
+    "sha1": "dfaa2584f5c12a9a329e41e141dd4e8d986c620a",
+    "sha256": "621ba3934afc45c35a4ee16386f4da30119f39fa243e8dc8fef3491a76f829d8",
+    "pe_type": "PE32+ (64-bit)",
+    "machine_type": "x64 (AMD64)",
+    "compile_timestamp": "2100-05-10T00:49:47+00:00",
+    "entry_point": "0x1740",
+    "image_base": "0x140000000",
+    "subsystem": "Windows GUI",
+    "is_dll": false,
+    "is_exe": true,
+    "imported_dll_count": 7,
+    "imported_function_count": 34,
+    "export_count": 0,
+    "section_count": 7
+  },
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_size": 3248,
+      "raw_size": 4096,
+      "entropy": 4.9982,
+      "flags": [
+        "CODE",
+        "EXECUTE",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": "fothk",
+      "virtual_size": 4096,
+      "raw_size": 4096,
+      "entropy": 0.0159,
+      "flags": [
+        "CODE",
+        "EXECUTE",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".rdata",
+      "virtual_size": 3560,
+      "raw_size": 4096,
+      "entropy": 3.8611,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".data",
+      "virtual_size": 1728,
+      "raw_size": 4096,
+      "entropy": 0.0614,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ",
+        "WRITE"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".pdata",
+      "virtual_size": 264,
+      "raw_size": 4096,
+      "entropy": 0.3642,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".rsrc",
+      "virtual_size": 18192,
+      "raw_size": 20480,
+      "entropy": 2.8055,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    },
+    {
+      "name": ".reloc",
+      "virtual_size": 148,
+      "raw_size": 4096,
+      "entropy": 0.1922,
+      "flags": [
+        "INITIALIZED_DATA",
+        "READ"
+      ],
+      "high_entropy": false
+    }
+  ],
+  "classification": {
+    "verdict": "MALICIOUS",
+    "threat_score": 65.1,
+    "confidence": 0.99,
+    "highest_severity": "HIGH",
+    "total_findings": 9,
+    "critical_findings": 0,
+    "high_findings": 2,
+    "categories_triggered": 4
+  },
+  "executive_summary": "This PE file is classified as MALICIOUS with a threat score of 65.1/100 (confidence: 0.99). Analysis found 9 indicator(s) across 4 evasion categories, including 0 CRITICAL and 2 HIGH severity findings. Primary threat categories: Sleep / Stalling, User Prompt, Dynamic API Resolution. The combination and density of anti-analysis techniques strongly suggests this file is designed to evade sandbox detection and behavioral monitoring.",
+  "top_threats": [
+    {
+      "category": "Sleep / Stalling",
+      "score": 84.2
+    },
+    {
+      "category": "User Prompt",
+      "score": 15.1
+    },
+    {
+      "category": "Dynamic API Resolution",
+      "score": 15.1
+    },
+    {
+      "category": "Domain / Environment Check",
+      "score": 3.0
+    }
+  ],
+  "detection_results": [
+    {
+      "category": "Hardware Check",
+      "description": "Detects if the file queries system hardware specifications (RAM, CPU, disk) to identify sandbox VMs that typically have minimal resources.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Artifact Check",
+      "description": "Detects if the file searches for virtualization artifacts — VM-specific files, drivers, registry keys, and sandbox products like VMware, VirtualBox, QEMU, Cuckoo, Sandboxie.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Screen Resolution",
+      "description": "Detects if the file queries screen resolution or display settings to identify headless sandbox environments that use default low resolutions.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Sleep / Stalling",
+      "description": "Detects time-wasting techniques — extended sleeps, stalling loops, and timing tricks used to outlast sandbox analysis timeouts.",
+      "risk_score": 84.2,
+      "severity": "CRITICAL",
+      "finding_count": 6,
+      "findings": [
+        {
+          "indicator": "Import: Sleep",
+          "description": "Pauses execution — extended sleeps (>10s) used to outlast sandbox timeouts",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: GetTickCount",
+          "description": "Gets tick count — timing checks to detect sandbox fast-forwarding",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Import: QueryPerformanceCounter",
+          "description": "High-res timing — detects sandbox time acceleration",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "String: \"sleep\"",
+          "description": "Suspicious string found matching pattern: 'sleep'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"Sleep\"",
+          "confidence": 0.5
+        },
+        {
+          "indicator": "Large Constant: INFINITE wait (0xFFFFFFFF)",
+          "description": "Large time constant found (INFINITE wait (0xFFFFFFFF)) — combined with Sleep import suggests extended delay",
+          "severity": "HIGH",
+          "evidence_type": "byte_pattern",
+          "evidence_detail": "Value bytes: FFFFFFFF",
+          "confidence": 0.7
+        },
+        {
+          "indicator": "Behavioral: Timing + Sleep APIs combined",
+          "description": "File imports timing APIs (QueryPerformanceCounter, GetTickCount) AND sleep APIs (Sleep) — pattern consistent with stalling loops that measure elapsed time",
+          "severity": "HIGH",
+          "evidence_type": "behavioral_pattern",
+          "evidence_detail": null,
+          "confidence": 0.8
+        }
+      ]
+    },
+    {
+      "category": "Mouse / Keyboard Tracking",
+      "description": "Detects human-interaction verification — cursor tracking, keyboard monitoring, and input hooks used to confirm human presence before executing malicious payload.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "User Prompt",
+      "description": "Detects fake dialog boxes and error messages used to stall automated sandbox analysis — sandboxes don't click buttons, so malware waits for human interaction before detonating.",
+      "risk_score": 15.1,
+      "severity": "LOW",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "Import: ShellExecuteW",
+          "description": "Executes/opens file (Unicode) — may open decoy document",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        }
+      ]
+    },
+    {
+      "category": "Dynamic API Resolution",
+      "description": "Detects runtime API resolution — GetProcAddress/LoadLibrary usage to hide true API dependencies from static analysis and heuristic scanners.",
+      "risk_score": 15.1,
+      "severity": "LOW",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "Import: GetModuleHandleW",
+          "description": "Gets loaded module handle (Unicode) — dynamic API resolution",
+          "severity": "MEDIUM",
+          "evidence_type": "import_table",
+          "evidence_detail": "Found in import table",
+          "confidence": 0.7
+        }
+      ]
+    },
+    {
+      "category": "Direct Syscalls",
+      "description": "Detects direct system call techniques — syscall/sysenter instructions and Nt*/Zw* API resolution that bypasses user-mode hooks placed by behavioral monitors and EDR products.",
+      "risk_score": 0.0,
+      "severity": "INFO",
+      "finding_count": 0,
+      "findings": []
+    },
+    {
+      "category": "Domain / Environment Check",
+      "description": "Detects environment fingerprinting — Active Directory domain checks, username/computer name queries, and network adapter inspection used to verify the machine is a real enterprise target, not a sandbox.",
+      "risk_score": 3.0,
+      "severity": "INFO",
+      "finding_count": 1,
+      "findings": [
+        {
+          "indicator": "String: \"user\"",
+          "description": "Suspicious string found matching pattern: 'user'",
+          "severity": "LOW",
+          "evidence_type": "string_match",
+          "evidence_detail": "Matched in: \"__setusermatherr\"",
+          "confidence": 0.5
+        }
+      ]
+    }
+  ],
+  "parse_warnings": null
+}
